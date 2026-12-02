@@ -1,0 +1,7 @@
+index.html
+assets/icon-192.png
+assets/icon-512.png
+dist/
+android/.gradle/
+android/app/build/
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png

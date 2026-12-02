@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'play.makaka.manor'
+    compileSdk 35
+    defaultConfig { applicationId 'play.makaka.manor'; minSdk 23; targetSdk 34; versionCode 400; versionName '4.0' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDirs += layout.buildDirectory.dir('generated/manorAssets').get().asFile } }
+}
+def stageManor = tasks.register('stageManor', Copy) {
+    from(rootProject.file('../index.html'))
+    from(rootProject.file('../manifest.webmanifest'))
+    from(rootProject.file('../assets')) { include 'icon.svg', 'icon-192.png', 'icon-512.png'; into 'assets' }
+    into layout.buildDirectory.dir('generated/manorAssets')
+}
+tasks.named('preBuild').configure { dependsOn(stageManor) }
