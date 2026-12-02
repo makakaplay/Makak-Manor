@@ -1,0 +1,79 @@
+name: Publish MAKAK MANOR 4.0 and build APK
+on:
+  push:
+    branches: [main]
+    paths: ['MAKAK_MANOR_v4.0_SOURCE.zip']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Extract and validate source
+        run: |
+          echo 'aa1f950a46722526795e37e6c00210dd3d9487e58446b1335830ebb177304757  MAKAK_MANOR_v4.0_SOURCE.zip' | sha256sum -c -
+          unzip -q MAKAK_MANOR_v4.0_SOURCE.zip -d game
+          cd game
+          python build.py
+          mkdir -p ../dist/assets
+          cp index.html manifest.webmanifest sw.js ../dist/
+          cp assets/icon.svg assets/icon-192.png assets/icon-512.png ../dist/assets/
+          touch ../dist/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deploy
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build offline Android APK
+        run: |
+          echo 'aa1f950a46722526795e37e6c00210dd3d9487e58446b1335830ebb177304757  MAKAK_MANOR_v4.0_SOURCE.zip' | sha256sum -c -
+          unzip -q MAKAK_MANOR_v4.0_SOURCE.zip -d game
+          cd game
+          python build.py
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          gradle -p android :app:assembleDebug --no-daemon
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../MAKAK_MANOR_4.0.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose ../MAKAK_MANOR_4.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAKAK-MANOR-4.0-APK
+          path: MAKAK_MANOR_4.0.apk
+      - name: Publish APK in GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v4.0 >/dev/null 2>&1; then
+            gh release upload v4.0 MAKAK_MANOR_4.0.apk --clobber
+          else
+            gh release create v4.0 MAKAK_MANOR_4.0.apk --title 'MAKAK MANOR 4.0' --notes 'Grand Mansion Edition. Offline Android debug-signed APK; 150 levels, four rooms.'
+          fi
