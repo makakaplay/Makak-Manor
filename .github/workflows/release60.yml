@@ -2,7 +2,7 @@ name: Publish MAKAK MANOR 6.0
 on:
   push:
     branches: [main]
-    paths: ['MAKAK_MANOR_6.0_GITHUB.zip']
+    paths: ['release60-parts/**', '.github/workflows/release60.yml', 'MAKAK_MANOR_6.0_GITHUB.zip']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify and unpack prepared release
         run: |
+          if [ ! -f MAKAK_MANOR_6.0_GITHUB.zip ]; then cat release60-parts/part-*.bin > MAKAK_MANOR_6.0_GITHUB.zip; fi
           echo '1d3c483a5904e2adadd9622947e0e33acbb6e22b6a71bcebedb7ea4bef51b7a3  MAKAK_MANOR_6.0_GITHUB.zip' | sha256sum -c -
           mkdir -p release
           unzip -q MAKAK_MANOR_6.0_GITHUB.zip -d release
@@ -46,6 +47,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify and unpack APK
         run: |
+          if [ ! -f MAKAK_MANOR_6.0_GITHUB.zip ]; then cat release60-parts/part-*.bin > MAKAK_MANOR_6.0_GITHUB.zip; fi
           echo '1d3c483a5904e2adadd9622947e0e33acbb6e22b6a71bcebedb7ea4bef51b7a3  MAKAK_MANOR_6.0_GITHUB.zip' | sha256sum -c -
           unzip -j MAKAK_MANOR_6.0_GITHUB.zip MAKAK_MANOR_6.0_NEON.apk
       - uses: actions/upload-artifact@v4
