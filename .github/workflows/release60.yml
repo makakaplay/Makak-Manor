@@ -1,0 +1,63 @@
+name: Publish MAKAK MANOR 6.0
+on:
+  push:
+    branches: [main]
+    paths: ['MAKAK_MANOR_6.0_GITHUB.zip']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: manor-release
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack prepared release
+        run: |
+          echo '1d3c483a5904e2adadd9622947e0e33acbb6e22b6a71bcebedb7ea4bef51b7a3  MAKAK_MANOR_6.0_GITHUB.zip' | sha256sum -c -
+          mkdir -p release
+          unzip -q MAKAK_MANOR_6.0_GITHUB.zip -d release
+          test -s release/dist/index.html
+          test -s release/dist/sw.js
+          test -s release/dist/manifest.webmanifest
+          test -s release/dist/assets/icon-192.png
+          test -s release/dist/assets/icon-512.png
+          grep -q '6.0' release/dist/manifest.webmanifest
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: release/dist
+      - uses: actions/deploy-pages@v4
+        id: deploy
+  apk:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack APK
+        run: |
+          echo '1d3c483a5904e2adadd9622947e0e33acbb6e22b6a71bcebedb7ea4bef51b7a3  MAKAK_MANOR_6.0_GITHUB.zip' | sha256sum -c -
+          unzip -j MAKAK_MANOR_6.0_GITHUB.zip MAKAK_MANOR_6.0_NEON.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAKAK-MANOR-6.0-NEON-APK
+          path: MAKAK_MANOR_6.0_NEON.apk
+      - name: Publish APK in GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v6.0 >/dev/null 2>&1; then
+            gh release upload v6.0 MAKAK_MANOR_6.0_NEON.apk --clobber
+          else
+            gh release create v6.0 MAKAK_MANOR_6.0_NEON.apk --target "$GITHUB_SHA" --title 'MAKAK MANOR 6.0 — Grand Definitive Edition' --notes '1500 levels, 20 areas, 410 tasks. Offline game with local profiles. Cloud sync is not active.'
+          fi
